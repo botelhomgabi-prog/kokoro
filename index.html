@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coração Neon</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #07040f;
+      background-image: 
+        radial-gradient(circle at center, #1b0b2e 0%, #07040f 75%),
+        linear-gradient(rgba(255, 0, 128, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 243, 255, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
+      color: #fff;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .moldura {
+      padding: 20px;
+      border-radius: 16px;
+      background: rgba(15, 7, 30, 0.7);
+      border: 1px solid rgba(255, 42, 133, 0.35);
+      box-shadow: 
+        0 0 25px rgba(255, 42, 133, 0.2),
+        inset 0 0 20px rgba(0, 243, 255, 0.1);
+      backdrop-filter: blur(6px);
+      text-align: center;
+    }
+
+    pre#tela {
+      font-size: clamp(8px, 1.8vw, 15px);
+      line-height: 1.05;
+      letter-spacing: 1px;
+      font-weight: bold;
+      user-select: none;
+    }
+
+    .borda {
+      color: #00f3ff;
+      text-shadow: 0 0 8px #00f3ff, 0 0 15px #0088ff;
+    }
+
+    .centro {
+      color: #ff2a85;
+      text-shadow: 0 0 8px #ff2a85, 0 0 18px #ff0055;
+    }
+
+    #status {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #8a7ca8;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    #status span {
+      color: #00f3ff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="moldura">
+    <pre id="tela"></pre>
+    <div id="status">Sistema Ativo • <span>Rotação: 000°</span></div>
+  </div>
+
+  <script>
+    const telaEl = document.getElementById("tela");
+    const statusEl = document.getElementById("status");
+
+    const PALAVRA = "amor"; // Altere aqui para a palavra que desejar
+    const ESPACO = "  ";
+    const SEQUENCIA = PALAVRA + ESPACO;
+    const TAM_SEQ = SEQUENCIA.length;
+
+    const LARGURA = 74;
+    const ALTURA = 30;
+    const MEIA_LARGURA = LARGURA / 2.0;
+    const MEIA_ALTURA = ALTURA / 2.0;
+    const ESCALA_X = LARGURA * 0.22;
+    const ESCALA_Y = ALTURA * 0.36;
+
+    let angulo = 0.0;
+    let pulso = 0.0;
+    let ultimoFrame = 0;
+    const INTERVALO_MS = 80;
+
+    function dentroDoCoracao(nx, ny) {
+      const px = nx * nx;
+      const py = ny * ny;
+      const termo = px + py - 1.0;
+      return (termo * termo * termo) - (px * py * ny);
+    }
+
+    function renderizar(agora) {
+      if (agora - ultimoFrame >= INTERVALO_MS) {
+        ultimoFrame = agora;
+
+        const fatorPulso = 1.0 + 0.08 * Math.sin(pulso);
+        const cosA = Math.cos(angulo);
+        const sinA = Math.sin(angulo);
+        const linhasHtml = new Array(ALTURA);
+
+        for (let lin = 0; lin < ALTURA; lin++) {
+          let linhaStr = "";
+          let classeAtual = "";
+          const ny = (MEIA_ALTURA - lin) / (ESCALA_Y * fatorPulso);
+
+          for (let col = 0; col < LARGURA; col++) {
+            const nxBase = (col - MEIA_LARGURA) / (ESCALA_X * fatorPulso);
+            const nx = nxBase / (Math.abs(cosA) + 0.25);
+            const valor = dentroDoCoracao(nx, ny);
+
+            let char = " ";
+            let classe = "";
+
+            if (valor <= 0.0) {
+              const indice = (col + Math.floor(angulo * 4)) % TAM_SEQ;
+              char = SEQUENCIA[(indice + TAM_SEQ) % TAM_SEQ];
+              classe = valor > -0.18 ? "borda" : "centro";
+            }
+
+            if (classe !== classeAtual) {
+              if (classeAtual !== "") linhaStr += "</span>";
+              if (classe !== "") linhaStr += <span class="${classe}">;
+              classeAtual = classe;
+            }
+            linhaStr += char;
+          }
+
+          if (classeAtual !== "") linhaStr += "</span>";
+          linhasHtml[lin] = linhaStr;
+        }
+
+        telaEl.innerHTML = linhasHtml.join("\n");
+
+        const graus = String(Math.floor((angulo * 180 / Math.PI) % 360)).padStart(3, "0");
+        statusEl.lastElementChild.textContent = Rotação: ${graus}°;
+
+        angulo += 0.10;
+        pulso += 0.18;
+      }
+
+      requestAnimationFrame(renderizar);
+    }
+
+    requestAnimationFrame(renderizar);
+  </script>
+</body>
+</html>
